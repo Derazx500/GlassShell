@@ -1,0 +1,48 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows SDK projections: Windows.UI.Composition, Windows.Media.Control (SMTC) -->
+    <TargetFramework>net9.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Idle RAM budget < 30 MB: Native AOT, no globalization/ICU data, workstation non-concurrent GC -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Only for signtool.exe: no build logic imported, nothing shipped -->
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" GeneratePathProperty="true" IncludeAssets="none" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    Smart App Control blocks unsigned binaries. Set SignThumbprint (property or environment variable) to the SHA-1
+    thumbprint of a code-signing certificate in the Windows store (e.g. Certum SimplySign) and build/publish signs them.
+  -->
+  <PropertyGroup>
+    <SignTool>$(PkgMicrosoft_Windows_SDK_BuildTools)\bin\10.0.28000.0\x64\signtool.exe</SignTool>
+    <SignArgs>sign /sha1 $(SignThumbprint) /fd sha256 /tr http://time.certum.pl /td sha256</SignArgs>
+  </PropertyGroup>
+
+  <Target Name="SignBuildOutput" AfterTargets="Build" Condition="'$(SignThumbprint)' != ''">
+    <Exec Command="&quot;$(SignTool)&quot; $(SignArgs) &quot;$(TargetDir)$(TargetName).exe&quot; &quot;$(TargetPath)&quot;" />
+  </Target>
+
+  <Target Name="SignPublishOutput" AfterTargets="Publish" Condition="'$(SignThumbprint)' != ''">
+    <Exec Command="&quot;$(SignTool)&quot; $(SignArgs) &quot;$(PublishDir)$(TargetName).exe&quot;" />
+  </Target>
+
+</Project>
